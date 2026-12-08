@@ -445,6 +445,38 @@
     background: rgba(35,43,58,0.75); color:white; padding: 1px 4px; border-radius: 4px;
   }
 
+  /* Binder capacity + contents */
+  .binder-summary{ background: var(--cardstock); color: var(--ink); border-radius:14px; padding:16px 18px; margin-bottom:12px; box-shadow:0 8px 20px rgba(0,0,0,0.25); }
+  .sum-top{ display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:6px; }
+  .sum-big{ font-family: var(--font-display); font-size:20px; font-weight:700; }
+  .sum-mono{ font-family: var(--font-mono); font-size:12px; color: rgba(35,43,58,0.6); }
+  .cap-bar{ display:flex; height:16px; border-radius:999px; overflow:hidden; background: var(--cardstock-dim); margin:10px 0 8px; }
+  .cap-seg{ height:100%; }
+  .cap-seg.spacer{ background: repeating-linear-gradient(45deg,#c3ccd6,#c3ccd6 4px,#dde3ea 4px,#dde3ea 8px); }
+  .sum-free{ font-size:13px; }
+  .sum-free .over{ color: var(--missing); font-weight:700; }
+  .binder-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .bar-btn{ background: rgba(0,0,0,0.2); border:1px solid rgba(238,241,245,0.25); color: var(--cardstock); padding:9px 14px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; font-family: var(--font-body); }
+  .bar-btn.primary{ background: var(--accent); border-color: var(--accent); color:#fff; }
+  .section-list{ background: var(--cardstock); color: var(--ink); border-radius:14px; padding:4px 12px; margin-bottom:14px; box-shadow:0 8px 20px rgba(0,0,0,0.25); }
+  .sec-head{ font-family: var(--font-display); font-style:italic; font-size:14px; padding:10px 0 4px; color: rgba(35,43,58,0.7); }
+  .sec-row{ display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid rgba(35,43,58,0.08); cursor:pointer; }
+  .sec-swatch{ width:10px; height:34px; border-radius:3px; flex-shrink:0; }
+  .sec-swatch.spacer{ background: repeating-linear-gradient(45deg,#c3ccd6,#c3ccd6 3px,#dde3ea 3px,#dde3ea 6px); }
+  .sec-main{ flex:1; min-width:0; }
+  .sec-name{ font-weight:600; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sec-sub{ font-size:11.5px; color: rgba(35,43,58,0.55); font-family: var(--font-mono); }
+  .sec-btn{ background:none; border:1px solid rgba(35,43,58,0.15); border-radius:6px; min-width:28px; height:28px; cursor:pointer; color: var(--ink); font-size:13px; padding:0 6px; }
+  .sec-btn:disabled{ opacity:0.3; cursor:not-allowed; }
+  .sec-btn.new{ font-size:11px; font-weight:600; color: var(--accent); border-color: var(--accent); }
+  .sec-empty{ padding:14px 0; font-size:13px; color: rgba(35,43,58,0.55); }
+  .slot.free{ background: transparent; border: 1px dashed rgba(35,43,58,0.16); }
+  .slot-free-label{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:10px; color: rgba(35,43,58,0.25); }
+  .ov-field{ display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:13px; }
+  .ov-field input[type=number]{ width:80px; padding:7px 9px; border-radius:8px; border:1px solid var(--cardstock-dim); font-size:14px; }
+  .ov-note{ font-size:12px; color: rgba(35,43,58,0.6); margin:0 0 12px; }
+  .detail-actions button.sel{ background: #d6e3ee; border-color: var(--accent); }
+
   /* Summary / overlay text helpers */
   .save-note{ text-align:center; font-size: 11.5px; color: rgba(23,35,31,0.5); margin-top: 10px; font-style: italic; }
 </style>
@@ -624,6 +656,11 @@
         <button class="option-btn" data-rows="4" data-cols="4">4 × 4<span class="sub">16 per page</span></button>
       </div>
     </div>
+    <div class="form-section">
+      <div class="form-label">How many pages does it hold?</div>
+      <input type="number" min="1" max="500" class="text-input" id="binderPagesInput" value="40" style="max-width:140px;">
+      <div class="create-hint" id="binderPagesHint" style="text-align:left; margin-top:6px;"></div>
+    </div>
     <button class="create-btn" id="createBinderBtn">Create binder</button>
     <div class="create-hint" id="binderCreateHint"></div>
   </div>
@@ -640,10 +677,16 @@
         <button class="nav-btn" id="prevPageBtn">‹</button>
         <span id="pageIndicator">1 / 1</span>
         <button class="nav-btn" id="nextPageBtn">›</button>
-        <button class="util-btn" id="addPageBtn">+ Add page</button>
       </div>
     </div>
-    <div class="binder-page">
+    <div class="binder-summary" id="binderSummary"></div>
+    <div class="binder-actions">
+      <button class="bar-btn primary" id="importCollBtn">+ Import collection</button>
+      <button class="bar-btn" id="addSpacerBtn">+ Add spacer</button>
+      <button class="bar-btn" id="binderSizeBtn">Binder size</button>
+    </div>
+    <div class="section-list" id="binderSections"></div>
+    <div class="binder-page" id="binderPageBox">
       <div class="slot-grid" id="slotGrid"></div>
     </div>
   </div>
@@ -813,7 +856,62 @@
   function nextId(prefix){ idCounter += 1; return `${prefix}_${idCounter}`; }
 
   function getCollection(id){ return state.collections.find(c => c.id === id); }
-  function getBinder(id){ return state.binders.find(b => b.id === id); }
+  function getBinder(id){ return normBinder(state.binders.find(b => b.id === id)); }
+
+  // ---- Binder model helpers ----
+  // A binder is an ordered list of pockets (slots). A slot is {collectionId,itemId}
+  // or null (an intentional spacer). `pages` is the physical capacity.
+  const SEC_COLORS = ['#6f93b8','#b2504a','#5f9ea0','#c49a6c','#8a7bb0','#6aa57b','#b5748f','#7d8fa3'];
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  function pageSizeOf(b){ return b.layout.rows * b.layout.cols; }
+  function normBinder(b){
+    if (!b) return b;
+    if (!Array.isArray(b.slots)) b.slots = [];
+    if (!b.pages){
+      // Older binder: slots were pre-filled with blanks a page at a time.
+      const ps = pageSizeOf(b);
+      b.pages = Math.max(1, Math.ceil(b.slots.length / ps));
+      while (b.slots.length && b.slots[b.slots.length-1] === null) b.slots.pop();
+    }
+    return b;
+  }
+  function binderCapacity(b){
+    const ps = pageSizeOf(b), cap = b.pages * ps, used = b.slots.length;
+    return { ps, cap, used, free: cap - used, over: Math.max(0, used - cap) };
+  }
+  function padTo(b, idx){ while (b.slots.length < idx) b.slots.push(null); }
+  function binderSections(b){
+    const ps = pageSizeOf(b), secs = [];
+    b.slots.forEach((s, i)=>{
+      const key = (s && s.collectionId) ? s.collectionId : '__blank';
+      const last = secs[secs.length-1];
+      if (last && last.key === key) last.end = i + 1; else secs.push({ key, start: i, end: i + 1 });
+    });
+    const placed = {};   // collectionId -> Set(itemId)
+    b.slots.forEach(s=>{ if (s && s.collectionId){ (placed[s.collectionId] = placed[s.collectionId] || new Set()).add(s.itemId); } });
+    const lastIdx = {};
+    secs.forEach((sec, i)=>{ lastIdx[sec.key] = i; });
+    secs.forEach((sec, i)=>{
+      sec.count = sec.end - sec.start;
+      sec.startPage = Math.floor(sec.start / ps) + 1;
+      sec.endPage = Math.floor((sec.end - 1) / ps) + 1;
+      sec.owned = 0; sec.newCount = 0;
+      if (sec.key === '__blank'){ sec.name = 'Spacer'; return; }
+      const coll = getCollection(sec.key);
+      sec.name = coll ? coll.name : '(deleted collection)';
+      if (!coll) return;
+      const byId = new Map(coll.items.map(it => [it.id, it]));
+      for (let k = sec.start; k < sec.end; k++){
+        const it = byId.get(b.slots[k].itemId);
+        if (it && it.owned) sec.owned++;
+      }
+      if (lastIdx[sec.key] === i){
+        const have = placed[sec.key] || new Set();
+        sec.newCount = coll.items.filter(it => !it.blank && !have.has(it.id)).length;
+      }
+    });
+    return secs;
+  }
 
   // Re-derives the current, authoritative card list for a collection's
   // original source. Returns null if this collection has no live source to
@@ -1626,15 +1724,22 @@
       return;
     }
     $('bindersShelfContent').innerHTML = `<div class="shelf-grid">${list.map(b=>{
+      normBinder(b);
       const p = binderProgress(b);
+      const c = binderCapacity(b);
+      const names = [...new Set(binderSections(b).filter(s => s.key !== '__blank').map(s => s.name))];
+      const contents = names.length ? names.slice(0,3).join(', ') + (names.length > 3 ? ` +${names.length-3} more` : '') : 'Empty — import a collection';
+      const fillPct = Math.min(100, Math.round(c.used / c.cap * 100));
+      const spaceLabel = c.over > 0 ? `${c.over} over` : `${c.free} free`;
       return `
         <div class="shelf-card" data-id="${b.id}">
           <button class="shelf-del" data-id="${b.id}" title="Delete binder">×</button>
           <div class="spine"></div>
-          <h3>${b.name}</h3>
-          <div class="meta">${b.layout.rows}×${b.layout.cols} · ${b.slots.length} slots</div>
-          <div class="progress-track"><div class="progress-fill" style="width:${p.pct}%"></div></div>
-          <div class="progress-label"><span>${p.owned} / ${p.total} placed &amp; owned</span><span>${p.pct}%</span></div>
+          <h3>${escH(b.name)}</h3>
+          <div class="meta">${b.layout.rows}×${b.layout.cols} · ${b.pages} pages · ${escH(contents)}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${fillPct}%;${c.over>0?'background:var(--missing);':''}"></div></div>
+          <div class="progress-label" style="margin-bottom:8px;"><span>${c.used} / ${c.cap} slots used</span><span>${spaceLabel}</span></div>
+          <div class="progress-label"><span>${p.owned} / ${p.total} owned</span><span>${p.pct}%</span></div>
         </div>`;
     }).join('')}</div>`;
   }
@@ -1661,6 +1766,8 @@
     document.querySelectorAll('#layoutOptions .option-btn').forEach(b=>b.classList.remove('selected'));
     document.querySelector('#layoutOptions .option-btn[data-rows="3"][data-cols="3"]').classList.add('selected');
     newBinderLayout = { rows:3, cols:3 };
+    $('binderPagesInput').value = 40;
+    updatePagesHint();
     $('binderCreateHint').textContent = '';
     showView('new-binder-view');
   });
@@ -1674,13 +1781,20 @@
     document.querySelectorAll('#layoutOptions .option-btn').forEach(b=>b.classList.remove('selected'));
     btn.classList.add('selected');
     newBinderLayout = { rows: +btn.dataset.rows, cols: +btn.dataset.cols };
+    updatePagesHint();
   });
+  function updatePagesHint(){
+    const pages = Math.max(1, Math.min(500, parseInt($('binderPagesInput').value) || 0));
+    const ps = newBinderLayout.rows * newBinderLayout.cols;
+    $('binderPagesHint').textContent = `${pages} pages × ${ps} = ${pages*ps} pockets. A page is one side of a sheet, so a 20-sheet binder is 40 pages.`;
+  }
+  $('binderPagesInput').addEventListener('input', updatePagesHint);
 
   $('createBinderBtn').addEventListener('click', ()=>{
     const name = $('binderNameInput').value.trim();
     if (!name){ $('binderCreateHint').textContent = 'Give it a name to continue.'; return; }
-    const pageSize = newBinderLayout.rows * newBinderLayout.cols;
-    const binder = { id: nextId('binder'), name, layout: {...newBinderLayout}, slots: new Array(pageSize).fill(null), createdAt: Date.now() };
+    const pages = Math.max(1, Math.min(500, parseInt($('binderPagesInput').value) || 40));
+    const binder = { id: nextId('binder'), name, layout: {...newBinderLayout}, pages, slots: [], createdAt: Date.now() };
     state.binders.unshift(binder);
     saveState();
     openBinder(binder.id);
@@ -1710,60 +1824,235 @@
   function renderBinderView(){
     const b = getBinder(currentBinderId);
     if (!b){ renderBindersShelf(); showView('binders-shelf-view'); return; }
-    const pageSize = b.layout.rows * b.layout.cols;
-    const pageCount = Math.max(1, Math.ceil(b.slots.length / pageSize));
-    currentPage = Math.min(currentPage, pageCount - 1);
+    const c = binderCapacity(b);
+    const pageSize = c.ps;
+    const pageCount = Math.max(b.pages, Math.ceil(b.slots.length / pageSize), 1);
+    currentPage = Math.max(0, Math.min(currentPage, pageCount - 1));
 
     const p = binderProgress(b);
     $('binderViewTitle').textContent = b.name;
-    $('binderViewMeta').textContent = `${p.owned} / ${p.total} placed cards owned · ${b.layout.rows}×${b.layout.cols}`;
-    $('pageIndicator').textContent = `${currentPage+1} / ${pageCount}`;
+    $('binderViewMeta').textContent = `${p.owned} / ${p.total} placed cards owned · ${b.layout.rows}×${b.layout.cols} pockets`;
+    $('pageIndicator').textContent = `Page ${currentPage+1} / ${pageCount}`;
     $('prevPageBtn').disabled = currentPage === 0;
     $('nextPageBtn').disabled = currentPage >= pageCount - 1;
 
+    renderBinderSummary(b, c);
+
     $('slotGrid').style.gridTemplateColumns = `repeat(${b.layout.cols}, 1fr)`;
     const start = currentPage * pageSize;
-    const pageSlots = b.slots.slice(start, start + pageSize);
-    $('slotGrid').innerHTML = pageSlots.map((slot, i)=>{
-      const idx = start + i;
+    const html = [];
+    for (let idx = start; idx < start + pageSize; idx++){
+      if (idx >= b.slots.length){
+        html.push(`<div class="slot free" data-idx="${idx}"><div class="slot-free-label">free</div></div>`);
+        continue;
+      }
+      const slot = b.slots[idx];
       const resolved = resolveSlot(slot);
       if (!resolved){
-        return `<div class="slot" data-idx="${idx}"><div class="slot-empty">+</div></div>`;
+        html.push(`<div class="slot" data-idx="${idx}"><div class="slot-empty">+</div></div>`);
+        continue;
       }
       const { coll, item } = resolved;
-      const collTag = `<span class="coll-tag">${coll.name}</span>`;
+      const collTag = `<span class="coll-tag">${escH(coll.name)}</span>`;
       if (!item.name && item.dexNum){
-        return `<div class="slot missing" data-idx="${idx}">${collTag}
-          <img src="${speciesSpriteUrl(item.dexNum)}" alt="${item.dexName}" loading="lazy" onerror="this.style.opacity=0.15">
-          <span class="slot-num">#${item.dexNum}</span></div>`;
+        html.push(`<div class="slot missing" data-idx="${idx}">${collTag}
+          <img src="${speciesSpriteUrl(item.dexNum)}" alt="${escH(item.dexName)}" loading="lazy" onerror="this.style.opacity=0.15">
+          <span class="slot-num">#${item.dexNum}</span></div>`);
+      } else if (!item.setId && item.img){
+        html.push(`<div class="slot ${item.owned?'owned':'missing'}" data-idx="${idx}">${collTag}
+          <img src="${item.img}" alt="${escH(item.name)}" loading="lazy" onerror="this.style.opacity=0.15">
+          <span class="slot-num">#${escH(item.num || '')}</span></div>`);
+      } else if (!item.setId){
+        html.push(`<div class="slot ${item.owned?'owned':'missing'} custom-card" data-idx="${idx}">${collTag}<div class="custom-card-label">${escH(item.name)}</div></div>`);
+      } else {
+        html.push(`<div class="slot ${item.owned?'owned':'missing'}" data-idx="${idx}">${collTag}
+          <img src="${cardImageUrl(item.setId, item.num, 'small')}" alt="${escH(item.name)}" loading="lazy" onerror="this.style.opacity=0.15">
+          <span class="slot-num">#${escH(item.num)}</span></div>`);
       }
-      if (!item.setId && item.img){
-        return `<div class="slot ${item.owned?'owned':'missing'}" data-idx="${idx}">${collTag}
-          <img src="${item.img}" alt="${item.name}" loading="lazy" onerror="this.style.opacity=0.15">
-          <span class="slot-num">#${item.num || ''}</span></div>`;
-      }
-      if (!item.setId){
-        return `<div class="slot ${item.owned?'owned':'missing'} custom-card" data-idx="${idx}">${collTag}<div class="custom-card-label">${item.name}</div></div>`;
-      }
-      return `<div class="slot ${item.owned?'owned':'missing'}" data-idx="${idx}">${collTag}
-        <img src="${cardImageUrl(item.setId, item.num, 'small')}" alt="${item.name}" loading="lazy" onerror="this.style.opacity=0.15">
-        <span class="slot-num">#${item.num}</span></div>`;
+    }
+    $('slotGrid').innerHTML = html.join('');
+  }
+
+  function binderColorMap(b){
+    const map = {}; let n = 0;
+    b.slots.forEach(s=>{ if (s && s.collectionId && !(s.collectionId in map)) map[s.collectionId] = SEC_COLORS[(n++) % SEC_COLORS.length]; });
+    return map;
+  }
+
+  function renderBinderSummary(b, c){
+    const secs = binderSections(b);
+    const colors = binderColorMap(b);
+    const denom = Math.max(c.cap, c.used) || 1;
+    const segs = secs.map(s => `<div class="cap-seg ${s.key==='__blank'?'spacer':''}" style="width:${s.count/denom*100}%;${s.key!=='__blank'?`background:${colors[s.key]};`:''}" title="${escH(s.name)} · ${s.count} slots"></div>`).join('');
+
+    let freeLine;
+    if (c.over > 0){
+      freeLine = `<span class="over">Over capacity by ${c.over} slot${c.over===1?'':'s'}</span> — needs ${Math.ceil(c.over/c.ps)} more page${Math.ceil(c.over/c.ps)===1?'':'s'} (Binder size).`;
+    } else {
+      const onLast = c.used % c.ps === 0 ? 0 : c.ps - (c.used % c.ps);
+      const emptyPages = Math.floor((c.free - onLast) / c.ps);
+      const parts = [];
+      if (onLast > 0) parts.push(`${onLast} slot${onLast===1?'':'s'} left on page ${Math.ceil(c.used/c.ps)}`);
+      if (emptyPages > 0) parts.push(`${emptyPages} empty page${emptyPages===1?'':'s'}`);
+      freeLine = `<b>${c.free} slot${c.free===1?'':'s'} free</b>${parts.length ? ' — ' + parts.join(' + ') : ''}`;
+    }
+    $('binderSummary').innerHTML = `
+      <div class="sum-top"><span class="sum-big">${c.used} / ${c.cap} slots</span>
+        <span class="sum-mono">${Math.ceil(c.used/c.ps)} of ${b.pages} pages in use</span></div>
+      <div class="cap-bar">${segs}</div>
+      <div class="sum-free">${freeLine}</div>`;
+
+    if (!secs.length){
+      $('binderSections').innerHTML = `<div class="sec-empty">Nothing in this binder yet. Use <b>Import collection</b> to add a whole collection, then <b>Add spacer</b> to leave room between sets.</div>`;
+      return;
+    }
+    $('binderSections').innerHTML = `<div class="sec-head">What's in this binder, in order</div>` + secs.map((s, i)=>{
+      const pages = s.startPage === s.endPage ? `page ${s.startPage}` : `pages ${s.startPage}–${s.endPage}`;
+      const sub = s.key === '__blank'
+        ? `${pages} · ${s.count} empty slot${s.count===1?'':'s'}`
+        : `${pages} · ${s.count} slot${s.count===1?'':'s'} · ${s.owned}/${s.count} owned`;
+      const swatch = s.key === '__blank' ? `<span class="sec-swatch spacer"></span>` : `<span class="sec-swatch" style="background:${colors[s.key]}"></span>`;
+      return `<div class="sec-row" data-i="${i}">
+        ${swatch}
+        <div class="sec-main"><div class="sec-name">${escH(s.name)}</div><div class="sec-sub">${sub}</div></div>
+        ${s.newCount ? `<button class="sec-btn new" data-act="new" title="Add cards that were added to this collection after it was imported">+${s.newCount} new</button>` : ''}
+        <button class="sec-btn" data-act="up" ${i===0?'disabled':''} title="Move earlier">↑</button>
+        <button class="sec-btn" data-act="down" ${i===secs.length-1?'disabled':''} title="Move later">↓</button>
+        <button class="sec-btn" data-act="del" title="Remove from binder">✕</button>
+      </div>`;
     }).join('');
   }
 
-  $('prevPageBtn').addEventListener('click', ()=>{ currentPage--; renderBinderView(); });
-  $('nextPageBtn').addEventListener('click', ()=>{ currentPage++; renderBinderView(); });
-  $('addPageBtn').addEventListener('click', ()=>{
+  $('binderSections').addEventListener('click', (e)=>{
+    const row = e.target.closest('.sec-row');
+    if (!row) return;
     const b = getBinder(currentBinderId);
-    const pageSize = b.layout.rows * b.layout.cols;
-    b.slots = b.slots.concat(new Array(pageSize).fill(null));
+    const secs = binderSections(b);
+    const i = +row.dataset.i, sec = secs[i];
+    const btn = e.target.closest('.sec-btn');
+    if (!btn){
+      currentPage = sec.startPage - 1;
+      renderBinderView();
+      $('binderPageBox').scrollIntoView({ behavior:'smooth', block:'start' });
+      return;
+    }
+    const act = btn.dataset.act;
+    if (act === 'up' || act === 'down'){
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= secs.length) return;
+      const parts = secs.map(s => b.slots.slice(s.start, s.end));
+      [parts[i], parts[j]] = [parts[j], parts[i]];
+      b.slots = [].concat(...parts);
+    } else if (act === 'del'){
+      if (!confirm(`Remove "${sec.name}" (${sec.count} slots) from this binder? The collection itself is not changed.`)) return;
+      b.slots.splice(sec.start, sec.count);
+    } else if (act === 'new'){
+      const coll = getCollection(sec.key);
+      const have = new Set(b.slots.filter(s => s && s.collectionId === sec.key).map(s => s.itemId));
+      const refs = coll.items.filter(it => !it.blank && !have.has(it.id)).map(it => ({ collectionId: coll.id, itemId: it.id }));
+      b.slots.splice(sec.end, 0, ...refs);
+    }
     saveState();
-    currentPage = Math.ceil(b.slots.length / pageSize) - 1;
     renderBinderView();
   });
 
+  // ---- Import a whole collection ----
+  $('importCollBtn').addEventListener('click', ()=>{
+    const b = getBinder(currentBinderId);
+    if (!state.collections.length){
+      $('overlayPanel').innerHTML = `<div class="overlay-header"><h3>Import a collection</h3><button class="overlay-close" id="ovClose">×</button></div>
+        <div class="search-hint">You don't have any collections yet. Create one on the Collections tab first.</div>`;
+      $('ovClose').addEventListener('click', closeOverlay);
+      $('itemOverlay').classList.add('show');
+      return;
+    }
+    const inBinder = new Set(b.slots.filter(s => s && s.collectionId).map(s => s.collectionId));
+    $('overlayPanel').innerHTML = `
+      <div class="overlay-header"><h3>Import a collection</h3><button class="overlay-close" id="ovClose">×</button></div>
+      <div class="ov-note">Adds every card (and any blank spots) from the collection to the end of this binder, in collection order.</div>
+      <label class="ov-field"><input type="checkbox" id="impNewPage" checked> Start at the top of a new page</label>
+      <label class="ov-field">Extra spacer slots before it: <input type="number" id="impGap" min="0" max="500" value="0"></label>
+      <div class="search-results" id="impList">${state.collections.map(coll=>{
+        const pr = collectionProgress(coll);
+        return `<div class="search-result-item" data-id="${coll.id}"><div><div class="name">${escH(coll.name)}</div>
+          <div class="sub">${coll.items.length} slots · ${pr.owned}/${pr.total} owned${inBinder.has(coll.id) ? ' · already in this binder' : ''}</div></div></div>`;
+      }).join('')}</div>`;
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('impList').addEventListener('click', (e)=>{
+      const el = e.target.closest('.search-result-item');
+      if (!el) return;
+      const coll = getCollection(el.dataset.id);
+      if (inBinder.has(coll.id) && !confirm(`"${coll.name}" is already in this binder. Add it again?`)) return;
+      const ps = pageSizeOf(b);
+      const gap = Math.max(0, Math.min(500, parseInt($('impGap').value) || 0));
+      for (let k = 0; k < gap; k++) b.slots.push(null);
+      if ($('impNewPage').checked) while (b.slots.length % ps !== 0) b.slots.push(null);
+      const startIdx = b.slots.length;
+      coll.items.forEach(it => b.slots.push(it.blank ? null : { collectionId: coll.id, itemId: it.id }));
+      saveState();
+      currentPage = Math.floor(startIdx / ps);
+      renderBinderView();
+      closeOverlay();
+    });
+    $('itemOverlay').classList.add('show');
+  });
+
+  // ---- Add spacer slots at the end ----
+  $('addSpacerBtn').addEventListener('click', ()=>{
+    const b = getBinder(currentBinderId);
+    const c = binderCapacity(b);
+    const rest = c.used % c.ps === 0 ? 0 : c.ps - (c.used % c.ps);
+    $('overlayPanel').innerHTML = `
+      <div class="overlay-header"><h3>Add spacer slots</h3><button class="overlay-close" id="ovClose">×</button></div>
+      <div class="ov-note">Spacers are empty pockets added after everything currently in the binder. To add one in the middle, tap a card and choose "Insert blank before/after".</div>
+      <div class="detail-actions"><button class="primary" id="spFillPage" ${rest ? '' : 'disabled'}>Fill the rest of page ${Math.max(1, Math.ceil(c.used/c.ps))} (${rest} slot${rest===1?'':'s'})</button></div>
+      <label class="ov-field">Or add <input type="number" id="spCount" min="1" max="500" value="${c.ps}"> slots <button class="sec-btn" id="spAdd" style="margin-left:6px;">Add</button></label>`;
+    const addN = n => { if (n < 1) return; for (let k = 0; k < n; k++) b.slots.push(null); saveState(); renderBinderView(); closeOverlay(); };
+    $('spFillPage').addEventListener('click', ()=> addN(rest));
+    $('spAdd').addEventListener('click', ()=> addN(Math.min(500, parseInt($('spCount').value) || 0)));
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('itemOverlay').classList.add('show');
+  });
+
+  // ---- Binder size ----
+  $('binderSizeBtn').addEventListener('click', ()=>{
+    const b = getBinder(currentBinderId);
+    let rows = b.layout.rows, cols = b.layout.cols;
+    const layouts = [[2,2],[3,3],[3,4],[4,4]];
+    $('overlayPanel').innerHTML = `
+      <div class="overlay-header"><h3>Binder size</h3><button class="overlay-close" id="ovClose">×</button></div>
+      <div class="detail-actions" id="szLayouts">${layouts.map(([r,cc])=>`<button data-r="${r}" data-c="${cc}" class="${r===rows&&cc===cols?'sel':''}">${r} × ${cc}</button>`).join('')}</div>
+      <label class="ov-field">Pages: <input type="number" id="szPages" min="1" max="500" value="${b.pages}"></label>
+      <div class="ov-note" id="szHint"></div>
+      <div class="detail-actions"><button class="primary" id="szApply">Save size</button></div>`;
+    const hint = ()=>{
+      const pages = Math.max(1, Math.min(500, parseInt($('szPages').value) || 1));
+      const cap = pages * rows * cols;
+      $('szHint').textContent = `${pages} pages × ${rows*cols} = ${cap} pockets. Currently using ${b.slots.length}${b.slots.length > cap ? ' — that would be over capacity.' : '.'}`;
+    };
+    hint();
+    $('szLayouts').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if (!btn) return;
+      rows = +btn.dataset.r; cols = +btn.dataset.c;
+      $('szLayouts').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === btn));
+      hint();
+    });
+    $('szPages').addEventListener('input', hint);
+    $('szApply').addEventListener('click', ()=>{
+      b.layout = { rows, cols };
+      b.pages = Math.max(1, Math.min(500, parseInt($('szPages').value) || 1));
+      saveState(); renderBinderView(); closeOverlay();
+    });
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('itemOverlay').classList.add('show');
+  });
+
+  $('prevPageBtn').addEventListener('click', ()=>{ currentPage--; renderBinderView(); });
+  $('nextPageBtn').addEventListener('click', ()=>{ currentPage++; renderBinderView(); });
+
   function insertBlankAt(index){
     const b = getBinder(currentBinderId);
+    padTo(b, index);
     b.slots.splice(index, 0, null);
     saveState();
     renderBinderView();
@@ -1811,20 +2100,21 @@
       $('ovInsertBefore').addEventListener('click', ()=> insertBlankAt(activeSlotIndex));
       $('ovInsertAfter').addEventListener('click', ()=> insertBlankAt(activeSlotIndex+1));
     } else {
+      const isFree = activeSlotIndex >= b.slots.length;
       $('overlayPanel').innerHTML = `
-        <div class="overlay-header"><h3>Place a card here</h3><button class="overlay-close" id="ovClose">×</button></div>
+        <div class="overlay-header"><h3>${isFree ? 'Free slot — place a card here' : 'Place a card here'}</h3><button class="overlay-close" id="ovClose">×</button></div>
         <input type="text" id="ovPlaceSearch" class="search-input" placeholder="Search your collections by card name">
         <div class="search-results" id="ovPlaceResults"><div class="search-hint">Type to search cards already in your collections.</div></div>
         <div class="detail-actions">
           <button id="ovInsertBefore">← Insert blank before</button>
           <button id="ovInsertAfter">Insert blank after →</button>
         </div>
-        <div class="detail-actions"><button class="danger" id="ovDeleteBlank">Delete this blank slot</button></div>
+        ${isFree ? '' : '<div class="detail-actions"><button class="danger" id="ovDeleteBlank">Delete this blank slot</button></div>'}
       `;
       $('ovPlaceSearch').addEventListener('input', (e)=> renderPlaceResults(e.target.value));
       $('ovInsertBefore').addEventListener('click', ()=> insertBlankAt(activeSlotIndex));
       $('ovInsertAfter').addEventListener('click', ()=> insertBlankAt(activeSlotIndex+1));
-      $('ovDeleteBlank').addEventListener('click', ()=>{
+      if ($('ovDeleteBlank')) $('ovDeleteBlank').addEventListener('click', ()=>{
         b.slots.splice(activeSlotIndex, 1);
         saveState(); renderBinderView(); closeOverlay();
       });
@@ -1866,6 +2156,7 @@
         const refs = JSON.parse(box.dataset.matches);
         const ref = refs[+el.dataset.i];
         const b = getBinder(currentBinderId);
+        padTo(b, activeSlotIndex);
         b.slots[activeSlotIndex] = { collectionId: ref.collId, itemId: ref.itemId };
         saveState();
         renderBinderView();
